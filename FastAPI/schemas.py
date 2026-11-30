@@ -15,3 +15,8 @@ class CourseResponse(BaseModel):
     description: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class CourseUpdate(BaseModel):
+    title: str
+    description: str

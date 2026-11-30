@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from database import get_db
 from models import Course
-from schemas import CourseCreate, CourseResponse
+from schemas import CourseCreate, CourseResponse, CourseUpdate
 
 app = FastAPI()
 
@@ -59,3 +59,47 @@ def get_course(
         )
 
     return course
+
+
+@app.put("/courses/{course_id}", response_model=CourseResponse)
+def update_course(
+    course_id: int,
+    course_data: CourseUpdate,
+    db: Session = Depends(get_db)
+):
+    statement = select(Course).where(Course.id == course_id)
+    course = db.scalar(statement)
+
+    if course is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Course not found"
+        )
+
+    course.title = course_data.title
+    course.description = course_data.description
+
+    db.commit()
+    db.refresh(course)
+
+    return course
+
+
+@app.delete("/courses/{course_id}")
+def delete_course(
+    course_id: int,
+    db: Session = Depends(get_db)
+):
+    statement = select(Course).where(Course.id == course_id)
+    course = db.scalar(statement)
+
+    if course is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Course not found"
+        )
+
+    db.delete(course)
+    db.commit()
+
+    return {"message": "Course deleted successfully"}
