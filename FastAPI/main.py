@@ -2,6 +2,7 @@
 from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from database import get_db
 from models import Course
@@ -11,6 +12,7 @@ app = FastAPI()
 
 
 # CREATE COURSE
+
 @app.post(
     "/courses",
     response_model=CourseResponse,
@@ -20,16 +22,26 @@ def create_course(
     course: CourseCreate,
     db: Session = Depends(get_db)
 ):
-    new_course = Course(
-        title=course.title,
-        description=course.description
-    )
+    try:
+        new_course = Course(
+            title=course.title,
+            description=course.description
+        )
 
-    db.add(new_course)
-    db.commit()
-    db.refresh(new_course)
+        db.add(new_course)
+        db.commit()
+        db.refresh(new_course)
 
-    return new_course
+        return new_course
+
+    except SQLAlchemyError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Database operation failed"
+        )
+
 
 
 # GET ALL COURSES
